@@ -1,0 +1,41 @@
+\subsection{Ambulatory noise}
+\label{sec:noise}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_noise}
+  \caption{\textbf{Noise stress test} (1,000 labels, mean of 5 seeds). Synthetic noise of the three artefact types
+  in the Noise Stress Test Database~\citep{moody1984noise} is added to the raw signal of every test record. The
+  unchanged pipeline (band-pass filter, VAE, centring) then runs on the noisy signal. SNR is the power of the clean
+  ECG over the power of the added noise.}
+  \label{fig:noise}
+\end{figure}
+
+Real wearable recordings are noisy, and \citet{ruiperez2026denoising} show that ambulatory artefacts degrade
+automated diagnosis unless the signal is denoised. Their test set adds the artefacts of the Noise Stress Test
+Database (baseline wander, muscle artefact and electrode motion) at standard signal-to-noise ratios. We cannot
+download that database from our compute environment, so we synthesise each artefact type with its documented
+character: slow drifts below 0.5\,Hz; broadband 20--150\,Hz muscle noise; and bursts of 0.5--10\,Hz motion noise
+lasting a few seconds. We add each at 24, 12, 6 and 0\,dB to the raw signal of all 22 test records and run the
+\emph{unchanged} pipeline, trained on clean data (\texttt{scripts/m3\_noise.py}).
+
+Figure~\ref{fig:noise} gives three results.
+\begin{itemize}
+  \item \textbf{Baseline wander and muscle artefact are harmless at every level.} Macro-F1 moves by less than
+        0.01 even at 0\,dB. The 0.5--40\,Hz band-pass removes the wander, and the muscle noise that passes the
+        40\,Hz cut is small next to the QRS complex once each window is normalised.
+  \item \textbf{Electrode motion is the real threat}, because its 0.5--10\,Hz content lies inside the ECG band
+        and no fixed filter can remove it. At 0\,dB the final pipeline falls from \nzFinalClean{} to
+        \nzFinalEmZero{}; random labels with the MLP fall from \nzRandMlpClean{} to \nzRandMlpEmZero{}. This is
+        the case where a learned denoiser like that of \citet{ruiperez2026denoising} should sit in front of our
+        pipeline, which we plan as an ablation for the final report.
+  \item \textbf{Within-patient smoothing works as a denoiser in label space.} On the final pipeline's labels,
+        stage 3 adds \wpsGainLsClean{} macro-F1 to the stage-2 graph prediction on clean data, but
+        \wpsGainLsEmZero{} at 0\,dB electrode motion (\nzFinLsEmZero{} $\to$ \nzFinLsSmEmZero{}). Applied to the
+        MLP it changes macro-F1 by \wpsGainMlpClean{} on clean data and \wpsGainMlpEmZero{} at 0\,dB. Noise scatters individual beats, but a beat's
+        look-alikes in the same recording are scattered independently, so their consensus survives
+        (Proposition~2 of Sneha's Milestone 2: stage 3 fixes isolated errors).
+\end{itemize}
+One more pattern stands out: the pipelines whose labels sit on class boundaries degrade most. Entropy sampling
+with the MLP falls from \nzEntMlpClean{} to \nzEntMlpEmZero{}. Boundary beats are exactly the ones a little
+noise pushes across the boundary.

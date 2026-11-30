@@ -1,0 +1,42 @@
+\subsection{Explaining a prediction by the labelled beats behind it}
+\label{sec:explain}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig5_explain}
+  \caption{\textbf{Explanation by example} (the final pipeline's labels, seed 0,
+  \exBudget{} labels). Each row is one test beat (left, black) and the three labelled beats that contribute most
+  to the score of the class it was given, with each one's exact share of that score (Eq.~\ref{eq:influence}).
+  Grey: the test beat again, for comparison. Top: an S beat in record \exARec{}, called S mainly because of one
+  labelled S beat from record \exATop{}. Middle: a V beat. Bottom: a missed S beat,
+  called N because it resembles labelled normal beats; no labelled S beat looks like it.}
+  \label{fig:explain}
+\end{figure}
+
+ECG-XPLAIM~\citep{pantelidis2025xplaim} explains a convolutional network with Grad-CAM
+heat maps~\citep{selvaraju2017gradcam}, which show \emph{where} in the signal the network looked. The graph
+learner allows a different and exact explanation: \emph{which labelled beats} the prediction came from,
+in the spirit of prototype explanations~\citep{chen2019thislookslikethat}. For a test beat $x$ with pool
+neighbours $N(x)$ and stage-2 weights $w_m(x)$, the stage-2 score of class $k$ is
+\begin{equation}
+  P_{0,k}(x)\;\propto\;\sum_{m\in N(x)}w_m(x)\,F^\star_{mk}
+  \;=\;\sum_{j\in\Lset:\,y_j=k}\underbrace{\sum_{m\in N(x)}w_m(x)\,\frac{G_{mj}}{n_k}}_{I_j(x)},
+  \qquad G=(1-\alpha)(I-\alpha S)^{-1},
+  \label{eq:influence}
+\end{equation}
+because $F^\star=GY$ is linear in the seeds. $I_j(x)\ge0$ is labelled beat $j$'s exact contribution, and the
+columns of $G$ for the labelled beats need one conjugate-gradient solve each.
+
+Figure~\ref{fig:explain} shows what a cardiologist reviewing the output would see. The correctly found S beat in
+record \exARec{} is called S almost entirely (\exAShare{} of its S score) because of one labelled S beat from
+another patient (record \exATop{}) whose waveform matches it closely, including the next beat arriving about 0.43\,s later, near the end
+of the window. The V beat is explained by \exBNninety{} labelled V beats of similar shape (the closest supplies \exBShare{}).
+The missed S beat in record \exCRec{} is called N because it looks like a labelled normal beat from record
+\exCTop{} (\exCShare{} of its N score), with the rest spread thinly over about a hundred other normal beats
+(\exCNninety{} of them carry 90\%). No labelled S beat contributes. A reviewer sees at once that the call rests on
+resemblance to normal beats, and that no labelled example of this patient's S beats exists. That points to the
+remedy: label one of them. We checked whether this concentration could flag errors automatically.
+Across all test beats it mostly mirrors how many labels the predicted class has, so it is not a usable error
+detector on its own (median top-exemplar share \exMedTopCorrect{} for correct and \exMedTopWrong{} for wrong
+calls, but driven by class). As an explanation for a human reader it is exact, needs no extra model, and points to
+beats the cardiologist has already seen.

@@ -1,0 +1,20 @@
+\begin{table}[t]
+  \caption{\textbf{Which representation?} Same classifier and protocol, different inputs. Full supervision uses
+  all 42{,}458 pool labels (5 seeds, $\pm$ 95\% half-width). The active-learning
+  columns use seeds 0--2 for every row, and $\Delta$ is the paired difference with its 95\% interval.}
+  \label{tab:repr}
+  \centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Full supervision} & \multicolumn{3}{c}{Active learning, 20--1,000 labels} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-6}
+    Representation & test F1 & val F1 & ALC random & ALC ALQ & $\Delta$ALC (ALQ$-$random) \\
+    \midrule
+    VAE, patient-centred + RR (main) & 0.570 {\scriptsize$\pm$0.028} & 0.596 & 0.427 & 0.449 & +0.021 {\scriptsize[-0.005, +0.047]} \\
+    VAE, raw codes + RR & 0.452 {\scriptsize$\pm$0.007} & 0.645 & 0.401 & 0.407 & +0.007 {\scriptsize[-0.027, +0.040]} \\
+    PCA-16, patient-centred + RR & 0.571 {\scriptsize$\pm$0.023} & 0.644 & 0.409 & 0.447 & +0.037 {\scriptsize[-0.049, +0.124]} \\
+    VAE on 1.42-s window, centred + RR & 0.531 {\scriptsize$\pm$0.017} & 0.628 & 0.407 & 0.423 & +0.016 {\scriptsize[-0.012, +0.043]} \\
+    VAE, patient-centred, no RR & 0.511 {\scriptsize$\pm$0.014} & 0.421 & 0.412 & 0.447 & +0.035 {\scriptsize[+0.009, +0.061]} \\
+    \bottomrule
+  \end{tabular}
+\end{table}

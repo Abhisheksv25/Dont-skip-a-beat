@@ -1,0 +1,20 @@
+\begin{tabular}{@{}lllccccccc@{}}
+\toprule
+& & & \multicolumn{2}{c}{ALC (20--1,000 labels)} & & \multicolumn{2}{c}{macro-F1 at} & & \\
+\cmidrule(lr){4-5}\cmidrule(lr){7-8}
+Labels chosen by & Learner & Origin & test [95\% CI] & CV (DS1) & val & 100 & 1,000 & $L_{0.9}$ & S\,/\,F at 500 \\
+\midrule
+Random & MLP & team baseline (M2) & 0.429 {\scriptsize[0.406, 0.451]} & 0.383 & 0.426 & 0.397 & 0.503 & ${>}$1k & 9\,/\,3 \\
+BALD + coverage & MLP & Abhishek's best (M2) & 0.493 {\scriptsize[0.472, 0.514]} & 0.427 & 0.502 & 0.507 & 0.554 & 140 & 26\,/\,11 \\
+Entropy & MLP & Abhishek, large budgets (M2) & 0.487 {\scriptsize[0.468, 0.506]} & 0.336 & 0.466 & 0.464 & 0.603 & 160 & 79\,/\,32 \\
+\addlinespace[2pt]
+Random & TGLS & Sneha's best (M2) & 0.489 {\scriptsize[0.473, 0.505]} & 0.425 & 0.566 & 0.479 & 0.548 & 160 & 9\,/\,3 \\
+\addlinespace[2pt]
+\textbf{BALD + coverage} & \textbf{TGLS} & open-loop combination & \textbf{0.545} {\scriptsize[0.532, 0.558]} & 0.469 & 0.610 & 0.550 & 0.571 & 60 & 26\,/\,11 \\
+Entropy & Hybrid + WPS & open-loop combination & 0.518 {\scriptsize[0.496, 0.540]} & 0.351 & 0.505 & 0.488 & 0.619 & 140 & 79\,/\,32 \\
+\addlinespace[2pt]
+Graph entropy + cov. & TGLS & new (M3) & 0.529 {\scriptsize[0.492, 0.565]} & 0.465 & 0.583 & 0.556 & 0.549 & 60 & 10\,/\,4 \\
+Hybrid entropy + cov. & TGLS & new (M3) & 0.527 {\scriptsize[0.489, 0.566]} & 0.456 & 0.625 & 0.544 & 0.580 & 100 & 18\,/\,8 \\
+Hybrid entropy + cov. & Hybrid + WPS & new (M3) & 0.531 {\scriptsize[0.508, 0.553]} & 0.424 & 0.546 & 0.505 & 0.602 & 120 & 18\,/\,8 \\
+\bottomrule
+\end{tabular}

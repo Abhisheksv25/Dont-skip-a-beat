@@ -1,0 +1,152 @@
+% =========================================================================================
+\section{Results}
+\label{sec:results}
+% =========================================================================================
+
+\subsection{Cross-validation chooses the pipeline}
+\label{sec:selection}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_selection}
+  \caption{\textbf{Every acquisition rule crossed with every learner.} (a) Cross-validated ALC inside DS1 (22
+  patients in four folds, two seeds, out-of-fold predictions pooled), which is the only quantity used to choose. (b)
+  ALC on the 22 unseen DS2 test patients (five seeds), reported afterwards. Outlined: the pair chosen by
+  cross-validation. Darker is better; each panel has its own scale.}
+  \label{fig:selection}
+\end{figure}
+
+Figure~\ref{fig:selection}a is the selection step. Two patterns run through every row and column.
+\begin{itemize}
+  \item \textbf{The learner matters more than the rule.} In every row, TGLS beats the MLP, by 0.03 to 0.08 in
+        cross-validated ALC. Learning from the unlabelled beats helps whichever beats were labelled.
+  \item \textbf{Coverage matters more than the uncertainty score.} Entropy without coverage, which was Abhishek's
+        best rule at large budgets on the Milestone 2 test patients, is the worst rule in cross-validation
+        (\alcCEntMlp{} with the MLP against \alcCEntCovMlp{} with coverage). This answers the question Abhishek's
+        Milestone 2 left open: batch diversity helps entropy too. Taking the top-scoring beats fills a batch with
+        near-identical uncertain beats.
+\end{itemize}
+The highest cross-validated ALC belongs to \textbf{\finalRuleName{} for acquisition with \finalLearnerName{} as the
+learner} (\finalCvAlc{}). The runner-up is \cvSecondName{} (\cvSecondAlc{}). The final pipeline therefore combines
+Abhishek's acquisition (ALQ without its density term) with Sneha's learner, and both members' Milestone 2 methods
+contribute an essential half.
+
+\paragraph{The new coupled rules do not beat the open loop.} Letting the deployed learner choose its own labels,
+through graph entropy or hybrid entropy, was the new idea of this milestone. Its cross-validated ALC with TGLS is
+\alcCGraphTg{} and \alcCHybTg{}, against \alcCBaldTg{} for BALD. The reason shows in which beats the rules pick.
+Spreading is uncertain wherever no label has diffused yet, which is mostly unexplored normal beats: by 500 labels
+graph entropy has picked only \nSGraphD{} S and \nFGraphD{} F beats, against \nSBaldD{} and \nFBaldD{} for BALD. That
+signal duplicates what cluster coverage already provides. The MLP's BALD instead targets beats where plausible
+classifiers disagree, near the class boundaries, which is the information the graph cannot generate on its own. The
+two halves of the pipeline work best when each does what it is good at.
+
+\paragraph{The RR weight.} Sneha's Milestone 2 suggested up-weighting the four timing features in the graph metric so
+that S beats find S neighbours across patients. Cross-validation on random labels confirms the mechanism: S
+sensitivity at 1,000 labels rises from \rrSeSOne{} ($w=1$) to \rrSeSThree{} ($w=3$). But the extra S calls cost
+more in false alarms than they gain, and macro-F1 falls (cross-validated ALC \rrAlcOne{}, \rrAlcTwo{} and
+\rrAlcThree{} for $w=1,2,3$). The protocol therefore kept $w=1$. Without cross-validation, the S-sensitivity gain
+alone would have looked like a success.
+
+\paragraph{Does cross-validation agree with the test patients?} Yes, much better than the four validation patients
+of Milestone 2 did. Over the 18 (rule, learner) pairs, the Spearman correlation between cross-validated and test ALC
+is \cvSpearman{}. The chosen pair ranks \finalTestRank{}nd of 18 on test, \topTestAlc{} for the top pair
+(\topTestName{}) against \alcFinal{}, a difference well inside either interval. The one large disagreement is
+entropy without coverage, which is mediocre on test (\alcTEntMlp{}) but worst in cross-validation.
+
+\subsection{The final pipeline on unseen patients}
+\label{sec:test}
+
+\begin{table}[t]
+  \caption{\textbf{Test results on the 22 unseen DS2 patients} (5 seeds; 95\% $t$-intervals). ALC: area under
+  macro-F1 versus log labels, 20--1,000. CV: cross-validated ALC inside DS1, which made the choice. Val: ALC on the
+  four validation patients. $L_{0.9}$: first budget whose mean macro-F1 reaches $0.9\times\phiFull{}$. S\,/\,F:
+  supraventricular and fusion beats among the first 500 labels. Bold: the pipeline chosen by cross-validation.}
+  \label{tab:main}
+  \centering\small
+  \resizebox{\textwidth}{!}{\input{tab_main}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_curves}
+  \caption{\textbf{Learning curves on the 22 test patients} (mean of 5 seeds; bands: 95\% intervals for the final
+  pipeline and the team baseline). (a) Macro-F1; dashed lines at 90\% and 95\% of the fully supervised classifier.
+  (b) Gain over random labels with the MLP at each budget.}
+  \label{fig:curves}
+\end{figure}
+
+Table~\ref{tab:main} and Figure~\ref{fig:curves} give the reported results. The final pipeline reaches a test ALC of
+\alcFinal{} [\alcFinalLo{}, \alcFinalHi{}]. It beats every baseline reliably under both kinds of interval:
+
+\begin{center}\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Final pipeline minus & over seeds [95\% CI] & over patients (bootstrap) & validation \\
+\midrule
+Random + MLP (team baseline) & \dFinRand{} [\dFinRandLo{}, \dFinRandHi{}] & \bFinRand{} [\bFinRandLo{}, \bFinRandHi{}] & \dvFinRand{} \\
+BALD + coverage + MLP (Abhishek's best, M2) & \dFinAbh{} [\dFinAbhLo{}, \dFinAbhHi{}] & \bFinAbh{} [\bFinAbhLo{}, \bFinAbhHi{}] & \dvFinAbh{} \\
+Entropy + MLP (Abhishek, large budgets, M2) & \dFinEnt{} [\dFinEntLo{}, \dFinEntHi{}] & \bFinEnt{} [\bFinEntLo{}, \bFinEntHi{}] & \dvFinEnt{} \\
+Random + TGLS (Sneha's best, M2) & \dFinSne{} [\dFinSneLo{}, \dFinSneHi{}] & \bFinSne{} [\bFinSneLo{}, \bFinSneHi{}] & \dvFinSne{} \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\noindent The patient bootstrap widens every interval, as expected when a few patients carry the rare classes, but none
+crosses zero. Against Sneha's method the validation gain (\dvFinSne{} [\dvFinSneLo{}, \dvFinSneHi{}]) is positive but
+not reliable on four patients.
+
+\paragraph{Label efficiency.} The final pipeline's mean curve reaches 90\% of full supervision at \LNineFinal{} labels
+and 95\% at \LNineFiveFinal{}, and stays above both from those budgets on. With 100 labels it scores \fFinalC{}
+macro-F1, against \fRandMlpC{} for random labels with the MLP. From \finalFirstFull{} labels its mean reaches the
+classifier trained on all 42{,}458 pool labels (\phiFull{}), dipping just below it between 550 and 900 labels. The
+proposal's target was 95\% of full supervision with at most 40\% of the labels; the final pipeline needs 0.24\%.
+The two members' contributions add almost exactly. Relative to random labels with the MLP, Abhishek's acquisition
+alone gains \gainAcq{} in ALC and Sneha's learner alone \gainLearner{}. Their sum is \gainSum{}, and the
+combination achieves \dFinRand{}.
+
+\paragraph{What the gain is made of, and what it costs.}
+\begin{table}[t]
+  \caption{\textbf{Per-class test performance} (mean of 5 seeds). Se: sensitivity; +P: positive predictive value;
+  false alarms: share of normal beats called abnormal ($1-\mathrm{Se_N}$).}
+  \label{tab:class}
+  \centering\small
+  \resizebox{\textwidth}{!}{\input{tab_class}}
+\end{table}
+Table~\ref{tab:class} shows the rare classes driving the gain. At 1,000 labels the final pipeline finds about half
+the fusion beats (Se$_{\mathrm F}=0.52$, against 0.09 for the team baseline) and about a third of the S beats, with V
+precision of 0.97. The cost is false alarms: 9.6\% of normal beats are flagged, against 2.5\% for the baseline. The
+same labelled sets can also train the hybrid learner (MLP and graph averaged, then stage 3). It sits at the
+opposite operating point: false alarms 1.7\% and the highest macro-F1 at 1,000 labels (\fBaldHwK{}), but S and F
+sensitivity of only 0.19 and 0.29. Because both learners use the same labels, a deployment can switch between a
+screening mode and a high-specificity mode without asking the cardiologist for anything new. Choosing the operating
+point is a clinical decision for the final report.
+
+\input{noise_body}
+
+\input{explain_body}
+
+\subsection{Verdict}
+\label{sec:verdict}
+
+\begin{table}[h]
+  \caption{\textbf{Success criteria} agreed before the Milestone 3 runs (Section~\ref{sec:protocol}).}
+  \label{tab:verdict}
+  \centering\small
+  \begin{tabular}{@{}p{4.6cm}p{6.8cm}l@{}}
+    \toprule
+    \textbf{Criterion} & \textbf{Result} & \textbf{Verdict} \\
+    \midrule
+    J1 reliably above the team baseline & \dFinRand{}; seeds [\dFinRandLo{}, \dFinRandHi{}], patients [\bFinRandLo{}, \bFinRandHi{}] & met \\
+    J2 not below the best single-member method & above both: Abhishek \dFinAbh{}, Sneha \dFinSne{}, both intervals exclude 0 & exceeded \\
+    J3 chosen by CV, CV agrees with test & chosen by CV; \finalTestRank{}nd of 18 on test (top: \topTestAlc{}); Spearman \cvSpearman{} & met \\
+    J4 95\% of full with $\le$40\% labels & \LNineFiveFinal{} labels (0.24\% of the pool) & met \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+All four criteria are met (Table~\ref{tab:verdict}). Two qualifications: the new coupled acquisition rules
+did not improve on the open loop, and the gain comes with a higher false-alarm rate than the supervised baseline,
+which the hybrid learner can trade back.
+
+\input{next_body}

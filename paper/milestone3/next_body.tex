@@ -1,0 +1,42 @@
+% =========================================================================================
+\section{Limitations and the plan for the final report}
+\label{sec:next}
+% =========================================================================================
+
+\paragraph{Limitations.} (1) \emph{One database.} Every number comes from MIT-BIH. The external tests on the
+Supraventricular Arrhythmia Database and INCART, promised in the proposal, have not been run: our compute
+environment cannot reach PhysioNet. (2) \emph{Synthetic noise.} For the same reason, the stress test synthesises
+the three artefact types of the Noise Stress Test Database~\citep{moody1984noise} instead of using its recorded
+noise. R-peak positions, and so the four timing features, come from the annotations rather than from a detector
+running on the noisy signal. (3) \emph{Few patients carry the rare classes.} Record 232 holds 75\% of the test S
+beats and record 213 93\% of the test F beats. The patient bootstrap widens the intervals accordingly, but S and F
+results remain close to single-patient results. (4) \emph{Cross-validation uses two seeds and four folds}, and the
+VAE has seen the held-out folds' unlabelled beats (never their labels). (5) \emph{Simulated cardiologist}: a
+perfect oracle, the same cost for every beat. (6) \emph{Offline stage 3}: within-patient spreading needs the whole
+recording.
+
+\paragraph{Plan for the final report (due 11 December).}
+\begin{enumerate}
+  \item \textbf{External validation.} Run the final pipeline unchanged on SVDB and INCART (resampled to 360\,Hz,
+        lead II), which the instructor's suggested papers also emphasise~\citep{pantelidis2025xplaim}.
+  \item \textbf{Real ambulatory noise.} Replace the synthetic artefacts with the recorded Noise Stress Test
+        Database segments, and detect R peaks on the noisy signal. A learned denoiser in front of the pipeline,
+        such as the state-space model of \citet{ruiperez2026denoising}, is a natural ablation for electrode motion,
+        the artefact our band-pass filter cannot remove.
+  \item \textbf{Operating points.} Report sensitivity per class at fixed false-alarm rates, and a causal version
+        of stage 3 for real-time use.
+  \item \textbf{More seeds, more folds.} Five seeds in cross-validation and leave-one-patient-out folds for the
+        rare-class records.
+  \item \textbf{Poster} (3 December): the selection matrix (Figure~\ref{fig:selection}), the learning curves and
+        the explanation figure carry the story.
+\end{enumerate}
+
+\paragraph{Team contributions.} Abhishek's Milestone 2 contributed the representation, the classifier, the
+coverage-based acquisition and the evaluation protocol. Sneha's contributed the graph learner, class-balanced
+seeding, the within-patient stage and the graph diagnostics. Both of us designed the joint method, the
+cross-validation protocol and this report, working together.
+
+\paragraph{Code and use of AI tools.} All code and results are in the team repository (\texttt{src/joint.py},
+\texttt{scripts/m3\_*.py}, \texttt{results/m3/}). One command per experiment regenerates every number (see the
+README). We used Claude (Anthropic) to help design and implement the experiments and to draft this report. We reviewed the method and the results, and the chat history is attached as the
+course policy requires.

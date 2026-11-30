@@ -1,0 +1,46 @@
+% Joint method overview (included by main.tex with \input)
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize, >=Stealth,
+  base/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=2.5pt, minimum height=10mm, text width=28mm, fill=white},
+  ab/.style={base, draw=blue!60!black, fill=blue!7, line width=0.6pt},
+  sn/.style={base, draw=orange!75!black, fill=orange!10, line width=0.6pt},
+  jo/.style={base, draw=black!80, fill=black!6, line width=0.9pt},
+  lab/.style={font=\sffamily\tiny, text=black!70, align=center},
+  arr/.style={->, draw=black!60, line width=0.55pt}]
+\def\xa{1.6}\def\xb{5.2}\def\xc{8.8}\def\xd{12.4}
+\def\ya{0}\def\yb{-1.85}\def\yc{-3.55}\def\yd{-5.3}
+% once, without labels
+\node[ab] (rep) at (\xa,\ya) {\textbf{Representation}\\patient-centred VAE code\\+ 4 RR features};
+\node[sn] (gr) at (\xb,\ya) {\textbf{Pool graph}\\$k$-NN, self-tuning weights,\\$S=D^{-1/2}WD^{-1/2}$};
+\draw[arr] (rep) -- (gr);
+\node[lab, anchor=west] at (\xc-1.4,{\ya+0.15}) {computed once,\\from unlabelled beats};
+% labelling loop
+\node[ab] (mlp) at (\xa,\yb) {\textbf{MC-dropout MLP}\\$\bar p_{\mathrm{MLP}}(y\mid v)$};
+\node[sn] (ls) at (\xb,\yb) {\textbf{Label spreading}\\$F^\star\propto(I-\alpha S)^{-1}Y$};
+\node[jo] (hy) at (\xc,\yb) {\textbf{Hybrid prediction}\\average of the two:\\$\tfrac12(\bar p_{\mathrm{MLP}}+p_{\mathrm{graph}})$};
+\node[jo] (aq) at (\xd,\yb) {\textbf{Acquisition}\\BALD (chosen by CV),\\or $H[p_{\mathrm{hyb}}]$, $H[p_{\mathrm{graph}}]$;\\one beat per uncovered\\cluster, patient cap};
+\draw[arr] (rep) -- (mlp);
+\draw[arr] (gr) -- (ls);
+\draw[arr, preaction={draw=white, -, line width=3pt}] ([yshift=1mm]mlp.east) -- ++(0.25,0) |- (8.3,-0.95) -- (8.3,{\yb+0.62});
+\draw[arr] (ls) -- (hy);
+\draw[arr] (hy) -- (aq);
+\node[base] (doc) at (\xd,\yc) {\textbf{Cardiologist}\\labels the batch};
+\node[base] (L) at ({(\xa+\xb)/2},\yc) {\textbf{Labelled beats} $\mathcal{L}_t$};
+\draw[arr] (aq) -- (doc);
+\draw[arr] (doc) -- node[lab, above, pos=0.62] {$\mathcal{L}_{t+1}=\mathcal{L}_t\cup\mathcal{B}_t$} (L);
+\draw[arr] (L.north) ++(-0.9,0) -- ([xshift=0.9cm]mlp.south);
+\draw[arr] (L.north) ++(0.9,0) -- ([xshift=-0.9cm]ls.south);
+% deployment on a new patient
+\node[base] (rec) at (\xa,\yd) {\textbf{New patient}\\recording, no labels};
+\node[sn] (ext) at (\xb,\yd) {\textbf{Stage 2}\\extension through\\pool neighbours};
+\node[sn] (wps) at (\xc,\yd) {\textbf{Stage 3}\\within-patient\\spreading};
+\node[base] (out) at (\xd,\yd) {\textbf{Beat labels}\\$\hat y=\arg\max_k P_k$};
+\draw[arr] (rec) -- (ext);
+\draw[arr] (ext) -- (wps);
+\draw[arr] (wps) -- (out);
+\draw[arr, dashed] (hy.south) -- node[lab, right, pos=0.72] {deployed learner\\(chosen by CV)} (\xc,\yd+0.55);
+% legend
+\node[ab, text width=17mm, minimum height=4mm] at (2.0,\yd-1.05) {Abhishek (M2)};
+\node[sn, text width=17mm, minimum height=4mm] at (4.4,\yd-1.05) {Sneha (M2)};
+\node[jo, text width=17mm, minimum height=4mm] at (6.8,\yd-1.05) {new in M3};
+\end{tikzpicture}

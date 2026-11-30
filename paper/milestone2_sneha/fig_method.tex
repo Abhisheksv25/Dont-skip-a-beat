@@ -1,0 +1,31 @@
+% Method overview (included by main.tex with \input)
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize, >=Stealth,
+  box/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=2.5pt, minimum height=11mm, text width=#1, fill=white},
+  box/.default=29mm,
+  key/.style={box=#1, draw=blue!65!black, fill=blue!6, line width=0.7pt},
+  key/.default=29mm,
+  lab/.style={font=\sffamily\tiny, text=black!70, align=center},
+  arr/.style={->, draw=black!60, line width=0.55pt}]
+\def\ca{0}\def\cb{3.55}\def\cc{7.1}\def\cd{10.65}
+\def\ra{0}\def\rb{-2.0}
+% top row: the labels and the three stages
+\node[box] (lab) at (\ca,\ra) {Labelled beats $\mathcal{L}\subset\mathcal{U}$\\(random, or chosen by\\active learning)};
+\node[key] (s1) at (\cb,\ra) {\textbf{1. Pool spreading}\\$F^\star=(1-\alpha)(I-\alpha S)^{-1}Y$\\$Y_{ik}=1/n_k$ on $\mathcal{L}$};
+\node[key] (s2) at (\cc,\ra) {\textbf{2. Extension}\\$F(x)=\sum_{j\in N_k(x)}\omega_j(x)\,F^\star_j$\\via pool neighbours};
+\node[key] (s3) at (\cd,\ra) {\textbf{3. Within-patient}\\$P=(1-\beta)(I-\beta S_p)^{-1}P_0$\\on the patient's own graph};
+\draw[arr] (lab) -- (s1);
+\draw[arr] (s1) -- node[lab, above, pos=0.22] {$F^\star$} (s2);
+\draw[arr] (s2) -- node[lab, above] {$P_0$} (s3);
+% bottom row: the data the stages run on
+\node[box] (pool) at (\cb,\rb) {Pool graph $W$ over \nPool{}\\unlabelled beats ($k$-NN,\\self-tuning weights)};
+\node[box=30mm] (rec) at (7.9,\rb) {New patient's recording\\$\{v_x\}$, no labels};
+\node[box=18mm] (out) at (11.3,\rb) {Beat labels\\$\hat y_x=\arg\max_k P_{xk}$};
+\draw[arr] (pool) -- (s1);
+\draw[arr] (7.25,{\rb+0.55}) -- node[lab, left, pos=0.5] {$k$ nearest\\pool beats} (7.25,{\ra-0.55});
+\draw[arr] (9.3,{\rb+0.55}) -- node[lab, right, pos=0.5] {own $k$-NN\\graph $W_p$} (9.3,{\ra-0.55});
+\draw[arr] (11.3,{\ra-0.55}) -- (11.3,{\rb+0.55});
+\node[lab] at ({(\ca+\cb)/2},{\ra+0.95}) {uses the labels};
+\node[lab] at ({(\cc+\cd)/2},{\ra+0.95}) {one new patient at a time, no labels};
+\draw[black!35, dashed, line width=0.4pt] ({(\cb+\cc)/2},{\ra+1.1}) -- ({(\cb+\cc)/2},{\rb-0.75});
+\end{tikzpicture}

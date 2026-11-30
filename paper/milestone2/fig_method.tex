@@ -1,0 +1,39 @@
+% Method overview (included by main.tex with \input)
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize, >=Stealth,
+  box/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=2.5pt, minimum height=9mm, text width=#1, fill=white},
+  box/.default=24mm,
+  key/.style={box=#1, draw=blue!65!black, fill=blue!6, line width=0.7pt},
+  key/.default=24mm,
+  lab/.style={font=\sffamily\tiny, text=black!70, align=center},
+  arr/.style={->, draw=black!60, line width=0.55pt}]
+% columns and rows
+\def\ca{0}\def\cb{3.2}\def\cc{6.4}\def\cd{9.6}
+\def\ra{0}\def\rb{-1.75}\def\rc{-3.5}
+% row 1: representation, computed once
+\node[box] (pool) at (\ca,\ra) {Unlabelled pool\\$\{x_i,\,r_i,\,p(i)\}$};
+\node[box] (vae)  at (\cb,\ra) {VAE encoder\\$\mu_\phi(x_i)\in\mathbb{R}^{16}$};
+\node[key] (cen)  at (\cc,\ra) {Patient centring\\$u_i=\mu_i-c_{p(i)}$};
+\node[box] (feat) at (\cd,\ra) {Features\\$v_i=[u_i,\ r_i]$};
+\draw[arr] (pool) -- (vae); \draw[arr] (vae) -- (cen); \draw[arr] (cen) -- (feat);
+\node[lab] at ({(\cb+\cc)/2},{\ra+0.72}) {computed once, without labels};
+% row 2: models of the current round
+\node[box] (lab)  at (\ca,\rb) {Labelled set $\mathcal{L}_t$};
+\node[box] (clf)  at (\cb,\rb) {MC-dropout MLP\\$p_t(y\mid v)$, $t\le T$};
+\node[box] (bald) at (\cc,\rb) {BALD\\$I(y;\theta\mid v,\mathcal{L}_t)$};
+\node[box] (tau)  at (\cd,\rb) {Typicality $\tau(v)$\\($k$-NN density)};
+\draw[arr] (lab) -- (clf); \draw[arr] (clf) -- (bald);
+\coordinate (trunk) at (\cd,{(\ra+\rb)/2});
+\draw[arr] (feat.south) -- (tau.north);
+\draw[arr, dashed] (trunk) -| ([xshift=4mm]clf.north);
+% row 3: batch selection and the expert
+\node[key=42mm] (fuse) at ({(\cc+\cd)/2},\rc) {Annealed score\\$a_t=\lambda_t R_\tau+(1-\lambda_t)R_{\mathrm{BALD}}$};
+\node[key=28mm] (cov) at (3.55,\rc) {Cluster coverage\\+ patient cap $\lceil b/4\rceil$};
+\node[box] (orc) at (\ca,\rc) {Cardiologist\\(simulated oracle)};
+\draw[arr] (bald.south) -- (bald.south |- fuse.north);
+\draw[arr] (tau.south) -- (tau.south |- fuse.north);
+\draw[arr] (fuse) -- (cov);
+\draw[arr] (cov) -- node[lab, above] {$\mathcal{B}_t$} (orc);
+\draw[arr] (orc) -- node[lab, right] {labels $y_i$} (lab);
+\node[lab, below=1mm of fuse] {$\lambda_t=\min(1,\,n_{\mathrm{cold}}/|\mathcal{L}_t|)$: density first, uncertainty later};
+\end{tikzpicture}

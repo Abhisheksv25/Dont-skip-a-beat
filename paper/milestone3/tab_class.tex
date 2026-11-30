@@ -1,0 +1,17 @@
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+& & N & \multicolumn{2}{c}{S} & \multicolumn{2}{c}{V} & \multicolumn{2}{c}{F} & & \\
+\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Labels & Pipeline & Se & Se & +P & Se & +P & Se & +P & macro-F1 & false alarms \\
+\midrule
+100 & Random + MLP & 0.98 & 0.04 & 0.23 & 0.49 & 0.72 & 0.00 & 0.01 & 0.397 & 1.7\% \\
+ & BALD + cov. + MLP & 0.98 & 0.12 & 0.27 & 0.82 & 0.87 & 0.05 & 0.08 & 0.507 & 1.7\% \\
+ & Random + TGLS & 0.94 & 0.26 & 0.15 & 0.76 & 0.82 & 0.00 & 0.00 & 0.479 & 6.3\% \\
+ & \textbf{Final} & 0.93 & 0.27 & 0.21 & 0.84 & 0.97 & 0.35 & 0.08 & 0.550 & 7.2\% \\
+\addlinespace[3pt]
+1{,}000 & Random + MLP & 0.98 & 0.08 & 0.20 & 0.93 & 0.74 & 0.09 & 0.16 & 0.503 & 2.5\% \\
+ & BALD + cov. + MLP & 0.97 & 0.17 & 0.24 & 0.91 & 0.83 & 0.13 & 0.37 & 0.554 & 2.7\% \\
+ & Random + TGLS & 0.92 & 0.35 & 0.22 & 0.87 & 0.96 & 0.20 & 0.05 & 0.548 & 8.2\% \\
+ & \textbf{Final} & 0.90 & 0.35 & 0.18 & 0.88 & 0.97 & 0.52 & 0.12 & 0.571 & 9.6\% \\
+\bottomrule
+\end{tabular}

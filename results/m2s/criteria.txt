@@ -1,0 +1,9 @@
+Success criteria for Sneha's M2 (TGLS). Written after a one-seed pipeline check and the per-seed
+F1@100 log lines, before any five-seed summary was computed.
+S1  dALC(TGLS - MLP) > 0 on the test patients, paired 95% t-interval excluding zero.
+S2  L_0.9(TGLS) <= 0.5 * L_0.9(MLP), target 0.9 * Phi_full with Phi_full = team fully supervised MLP (0.570).
+S3  Each stage earns its place: dALC(LS - MLP) > 0 and dALC(TGLS - LS) > 0, both reliable.
+S4  Rare classes: at 100 labels TGLS has higher mean F1_S and F1_F than MLP.
+S5  Validation patients agree with test on the sign of dALC(TGLS - MLP).
+S6  Complementary with active learning: dALC(TGLS - MLP) > 0 reliable on entropy and ALQ-lambda0 labels.
+Thu Nov  5 14:09:28 EST 2026

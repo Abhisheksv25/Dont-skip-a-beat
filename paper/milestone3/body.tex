@@ -1,0 +1,212 @@
+% =========================================================================================
+\section{Introduction}
+\label{sec:intro}
+% =========================================================================================
+
+A wearable ECG patch records about 1.4 million heartbeats in two weeks, and an arrhythmia
+detector for it has to be trained on beats that a cardiologist labelled one by one. Our project asks
+how few of those labels are needed for a detector that works on patients it has never seen. Milestone 1
+established the difficulty on the MIT-BIH Arrhythmia Database~\citep{moody2001impact}. 90\% of beats are
+normal, the rare classes come from a few patients, supraventricular (S) beats differ from normal beats in
+timing rather than shape, and beat shape is strongly patient-specific. In Milestone 2 each of us then
+attacked one half of the problem:
+\begin{itemize}
+  \item \textbf{Abhishek} (Active Latent Querying, ALQ): \emph{which} beats should the cardiologist label?
+        Its lasting contributions are a patient-centred VAE representation, which was the largest single gain,
+        and an uncertainty-driven acquisition rule with cluster coverage~\citep{vengatasalam2026alq}.
+  \item \textbf{Sneha} (Two-Graph Label Spreading, TGLS): how can the model learn from the beats nobody
+        labels? Its lasting contributions are class-balanced label spreading over a graph of all training beats
+        and smoothing within each new patient's own recording~\citep{sivakumar2026tgls}.
+\end{itemize}
+Both reports ended with the same plan: combine the two, fix model selection (the four validation patients
+had disagreed with the test patients twice), and test on more realistic conditions. This milestone carries
+out that plan.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item \textbf{A joint method, ALQ-G} (Section~\ref{sec:method}): an acquisition rule from Abhishek's ALQ
+        family chooses the beats, and Sneha's graph learner learns from labelled and unlabelled beats alike. We also
+        test a new coupling in which the graph learner chooses its own labels. Table~\ref{tab:contrib} lists which
+        member's approach each component comes from.
+  \item \textbf{An agreed protocol fixed before any Milestone 3 result} (Section~\ref{sec:protocol}). It has
+        common metrics and success criteria, and it moves every model choice to patient-grouped
+        cross-validation inside the training patients. That removes the selection-on-test problem both
+        Milestone 2 reports flagged.
+  \item \textbf{A comparison of 6 acquisition rules $\times$ 3 learners} on the 22 unseen test patients
+        (Section~\ref{sec:results}). It includes both members' Milestone 2 methods and the standard baselines,
+        with intervals over seeds and, new here, over patients.
+  \item \textbf{Two analyses prompted by the papers Prof.\ Dumitrascu suggested at office hours.} The first is
+        an ambulatory-noise stress test in the spirit of \citet{ruiperez2026denoising}. The second is an
+        explanation of every graph prediction by the labelled beats that produced it, the counterpart for our
+        model of the Grad-CAM explanations of ECG-XPLAIM~\citep{pantelidis2025xplaim}.
+\end{enumerate}
+
+% =========================================================================================
+\section{Problem formulation}
+\label{sec:problem}
+% =========================================================================================
+
+\paragraph{Data.} As in both Milestone 2 reports: lead MLII of the 44 non-paced MIT-BIH records, split by
+patient following \citet{dechazal2004automatic}. Each beat $i$ has a feature vector $v_i\in\R^{20}$, a
+patient $p(i)$, and a hidden AAMI class $y_i\in\{\mathrm{N},\mathrm{S},\mathrm{V},\mathrm{F}\}$. The features
+are a 16-dimensional VAE code of the 0.71-s window, centred on the patient's median code, plus four RR-interval
+ratios. DS1 (22 patients, 50{,}969 beats) is used for training and model selection. DS2 (22 patients,
+49{,}661 beats) is used only for the reported results.
+
+\paragraph{A pipeline is a pair.} A labelling pipeline is a pair $(\pi,\mathcal{A})$. The \emph{acquisition
+rule} $\pi$ chooses, from the current labelled set $\Lset_t\subset\Uset$, the next batch
+$\Bset_t\subset\Uset\setminus\Lset_t$. The \emph{learner} $\mathcal{A}$ maps the labels and the unlabelled beats
+to predictions for a new patient. Abhishek's Milestone 2 fixed $\mathcal{A}$ and varied $\pi$; Sneha's fixed
+$\pi$ and varied $\mathcal{A}$. Milestone 3 optimises the pair. With $\Phi_{\pi,\mathcal{A}}(B)$ the macro-F1
+on unseen patients after $B$ labels, the objective is the normalised area under the learning curve on a
+log-budget axis,
+\begin{equation}
+  \ALC(\pi,\mathcal{A})=\frac{1}{\log B_{\max}-\log B_{\min}}\int_{B_{\min}}^{B_{\max}}
+  \mathbb{E}\bigl[\Phi_{\pi,\mathcal{A}}(B)\bigr]\,d\log B,\qquad B_{\min}=20,\ B_{\max}=1{,}000,
+  \label{eq:alc}
+\end{equation}
+which weights every doubling of the budget equally. The pair is chosen on patients that are \emph{not} the
+test patients (Section~\ref{sec:protocol}).
+
+% =========================================================================================
+\section{The joint method: ALQ-G}
+\label{sec:method}
+% =========================================================================================
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\textwidth}{!}{\input{fig_method}}
+  \caption{\textbf{ALQ-G.} Top: computed once from unlabelled beats. Middle: the labelling loop. The MLP and
+  the graph each predict every unlabelled pool beat. An uncertainty score (the MLP's BALD, chosen by
+  cross-validation, or the new hybrid or graph entropy) picks one beat per uncovered cluster. Bottom: deployment on
+  a new patient with no labels. Colours show whose Milestone 2 approach each component comes from.}
+  \label{fig:method}
+\end{figure}
+
+ALQ-G (Figure~\ref{fig:method}, Algorithm~\ref{alg:alqg}) runs one labelling loop in which both members'
+models are retrained after every batch. It has one open design question: whose uncertainty should decide what
+the cardiologist labels next? It could be the MLP's (Abhishek's Milestone 2 rules), the graph's, or both together
+(new). Cross-validation answers it in Section~\ref{sec:selection}.
+
+\paragraph{Two predictors on the same labels.} (i) Abhishek's Monte Carlo dropout MLP~\citep{gal2016dropout}
+on $v$, trained with a class-balanced loss, gives $\bar p_{\mathrm{MLP}}(y\mid v)=\frac1T\sum_t p_t(y\mid v)$.
+(ii) Sneha's class-balanced label spreading~\citep{zhou2004consistency} on the $k$-NN graph of all pool beats
+gives $F^\star=(1-\alpha)(I-\alpha S)^{-1}Y$, with seeds $Y_{ik}=1/n_k$ for a labelled beat of class $k$,
+and $p_{\mathrm{graph}}(y\mid v_i)\propto\max(F^\star_{iy},0)$.
+
+\paragraph{Coupled acquisition (new candidate).} The two predictors make different errors. The MLP draws a parametric
+boundary from the labelled beats alone. The graph diffuses labels through dense regions of unlabelled beats,
+so it is uncertain exactly where no label has reached. ALQ-G scores every unlabelled pool beat by the entropy
+of their average,
+\begin{equation}
+  a_t(i)=H\bigl[p_{\mathrm{hyb}}(\cdot\mid v_i)\bigr],\qquad
+  p_{\mathrm{hyb}}=\tfrac12\bigl(\bar p_{\mathrm{MLP}}+p_{\mathrm{graph}}\bigr).
+  \label{eq:hybrid}
+\end{equation}
+A beat therefore scores high when either model is unsure, or when the two disagree. By concavity of entropy,
+$H[p_{\mathrm{hyb}}]\ge\tfrac12H[\bar p_{\mathrm{MLP}}]+\tfrac12H[p_{\mathrm{graph}}]$, and the gap is the
+Jensen--Shannon divergence between the two predictions. So Eq.~\eqref{eq:hybrid} adds a committee-disagreement
+term to the average uncertainty, the classic query-by-committee idea~\citep{settles2009active} with a
+two-member committee whose members see the data differently. A second new candidate uses the graph alone,
+$a_t(i)=H[p_{\mathrm{graph}}(\cdot\mid v_i)]$, so no MLP is needed in the loop. Both compete with Abhishek's rules:
+BALD, $I(y;\theta\mid v,\Lset_t)$~\citep{houlsby2011bald}, and predictive entropy of the MLP.
+
+\paragraph{Batch selection (from Milestone 2).} As in ALQ without its density term, Abhishek's best Milestone 2
+configuration, the pool is split by $k$-means into $|\Lset_t|+b_t$ clusters. The uncovered clusters are visited
+in decreasing acquisition mass $\sum_{i\in C}R(a_t(i))$, with $R$ the percentile rank. The top-scoring beat of
+each cluster is taken, with at most $\lceil b_t/4\rceil$ beats from one patient. Coverage avoids labelling
+near-duplicates from one patient~\citep{sener2018coreset,kirsch2019batchbald}.
+
+\paragraph{Deployment (from Milestone 2).} For a new patient, the graph probabilities (or the hybrid's) are carried to
+the patient's beats through their nearest pool beats (stage 2), then smoothed over a graph built from the
+patient's own recording (stage 3). Which learner is finally deployed (the MLP, TGLS or the hybrid with
+stage 3) is chosen by cross-validation, not assumed.
+
+\begin{algorithm}[t]
+\caption{ALQ-G (one run)}
+\label{alg:alqg}
+\begin{algorithmic}[1]
+\Require pool features $\{v_i\}$, patients $\{p(i)\}$, budgets $B_0<\dots<B_R$, oracle $y(\cdot)$
+\State Build the pool graph $S$ once; $\Lset_0\gets B_0=20$ beats uniformly at random; query their labels
+\For{$t=0,\dots,R-1$}
+  \State Train the MLP on $\Lset_t$; \ $F^\star\gets$ label spreading with seeds on $\Lset_t$ \Comment{both members' learners}
+  \State $a_i\gets$ uncertainty of beat $i$: $\BALD_i$ (chosen), or $H[p_{\mathrm{hyb}}(v_i)]$, $H[p_{\mathrm{graph}}(v_i)]$ (new) \Comment{CV picks}
+  \State $\Bset_t\gets$ one top-$a$ beat per uncovered $k$-means cluster, by mass, at most $\lceil b/4\rceil$ per patient
+  \State Query $y_i$ for $i\in\Bset_t$; \ $\Lset_{t+1}\gets\Lset_t\cup\Bset_t$
+\EndFor
+\State Deploy the learner chosen by cross-validation (TGLS: stage 2 + stage 3 on the new patient)
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[t]
+  \caption{\textbf{Whose approach each component comes from}, and how this milestone tests it.}
+  \label{tab:contrib}
+  \centering\small
+  \begin{tabular}{@{}p{3.6cm}p{2.1cm}p{7.3cm}@{}}
+    \toprule
+    \textbf{Component} & \textbf{From} & \textbf{Role in ALQ-G, and its test here} \\
+    \midrule
+    Patient-centred VAE codes + RR features & Abhishek, M2 & the shared representation for every pipeline \\
+    MC-dropout MLP, BALD / entropy & Abhishek, M2 & one of the two predictors; the M2 acquisition rules are baselines \\
+    Cluster coverage + patient cap & Abhishek, M2 & batch selection; tested with and without (entropy vs.\ entropy + coverage) \\
+    Class-balanced label spreading & Sneha, M2 & the second predictor and a deployable learner (TGLS) \\
+    Within-patient spreading (stage 3) & Sneha, M2 & deployment step; TGLS and hybrid learners vs.\ the MLP \\
+    Hybrid entropy acquisition & new (M3) & lets the two models choose labels together; a candidate (not chosen) \\
+    Graph entropy acquisition & new (M3) & graph-only loop with no MLP; a candidate (runner-up in CV) \\
+    Patient-grouped CV selection & new (M3) & chooses rule, learner and RR weight without the test patients \\
+    Noise stress test, explanations & new (M3) & following the two papers suggested by the instructor \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =========================================================================================
+\section{Agreed evaluation protocol}
+\label{sec:protocol}
+% =========================================================================================
+
+We wrote the protocol down (\texttt{results/m3/protocol.txt}) after the RR-weight choice described below and
+before any other Milestone 3 run had finished. Every choice is made on DS1. DS2 is scored once per configuration.
+
+\paragraph{Metrics (unchanged from Milestones 1--2).} Per-class sensitivity (Se) and positive predictive value
+(+P) in the AAMI EC57 terms~\citep{aami2012ec57}; macro-F1 over N, S, V, F (calling every beat N scores 89\%
+accuracy, so accuracy is not used); the learning curve at 35 budgets from 20 to 1,000 labels and its area ALC
+(Eq.~\ref{eq:alc}); $L_\alpha$, the first budget at which the mean curve reaches $\alpha\Phi_{\mathrm{full}}$,
+with $\Phi_{\mathrm{full}}=\phiFull{}$, the MLP trained on all pool labels; and the false-alarm rate on normal
+beats, $1-\mathrm{Se_N}$.
+
+\paragraph{Model selection by patient-grouped cross-validation (new).} The 22 DS1 patients are split into four
+folds of five or six patients, dealt by hand so that each fold holds S-rich and V-rich records. For each fold,
+the other DS1 patients form the labelling pool, and each pipeline runs the full labelling loop (20 to 1,000
+labels, two seeds). The out-of-fold predictions of all 22 DS1 patients are pooled to compute macro-F1 at each
+budget, and from it a cross-validated ALC. The pipeline with the highest cross-validated ALC is the team's
+final method; no test number enters this choice. The same procedure chose the one free parameter introduced
+here, a weight on the four RR features inside the graph metric that Sneha proposed to help S beats. One caveat:
+the VAE and the feature scaling were fitted on the 18 original pool patients without labels, so in
+cross-validation they have seen the held-out folds' unlabelled beats. Labels never cross folds.
+
+\paragraph{Statistics.} Five seeds on the test patients. A seed fixes the first 20 labels, the MLP
+initialisations and the dropout masks, and all pipelines share them, so differences are paired by seed
+(95\% $t$-intervals, 4 degrees of freedom). New in this milestone is a \textbf{patient-level bootstrap}: we
+resample the 22 test patients with replacement 2,000 times and recompute the ALC difference from per-patient
+confusion matrices. That interval also covers which patients happen to be in the test set, which Milestone 2
+could not.
+
+\paragraph{What success looks like.} Agreed in advance: (J1) the final pipeline has a reliably higher test ALC
+than the team baseline, random labels with the MLP, under both kinds of interval. (J2) It is not reliably below
+the best single-member Milestone 2 method on test. (J3) It was chosen by cross-validation, and the
+cross-validated ranking agrees with the test ranking. (J4, carried over from the proposal) It reaches 95\% of
+fully supervised macro-F1 with at most 40\% of the labels.
+
+\paragraph{Baselines.} Random sampling; entropy sampling~\citep{lewis1994sequential}; BALD with
+coverage~\citep{houlsby2011bald,gal2017deep}, Abhishek's best Milestone 2 configuration; entropy with coverage,
+the comparison Abhishek's Milestone 2 asked for; and graph-entropy with coverage, a loop with no MLP. Each is
+crossed with three learners: the MLP, TGLS, and the hybrid with stage 3. All pipelines share the
+representation, the seed labels and the training code, so they differ only in the rule and the learner.
+Pipelines that already existed in Milestone 2 reproduce the saved Milestone 2 runs exactly: the largest
+difference in test macro-F1 is \reproDiff{}.
+
+\paragraph{Implementation.} Everything is numpy, scipy and scikit-learn on two CPU cores; no deep-learning
+framework was available. The code is \texttt{src/joint.py} for the loop and \texttt{scripts/m3\_*.py} for the
+experiments; \texttt{results/m3/} holds every run.
+
+\input{results_body}

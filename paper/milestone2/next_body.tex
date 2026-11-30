@@ -1,0 +1,27 @@
+% Limitations and plan (included by main.tex)
+\paragraph{Limitations of the prototype.} (i) Budgets stop at 1,000 labels (2.4\% of the pool); larger budgets
+were studied only with random sampling. (ii) The oracle is perfect and every beat costs the same. Real
+cardiologists disagree on borderline beats, review strips rather than single beats, and label a run of
+identical ectopic beats almost for free. (iii) The test set is dominated by two patients (record 232 holds 75\%
+of test S beats, record 213 93\% of test F beats), so S and F results are close to single-patient results.
+(iv) Four validation patients were too few to choose between methods: they disagreed with the test patients twice, on patient centring and on the ranking of strategies. (v) Confidence intervals cover seed variability only, not the choice of test patients, and the recommendations below were read off the test results. (vi) The VAE and the classifier are small, and the VAE was trained once, on the pool patients only. (vii) RR intervals come from the annotated R peaks, not a QRS detector. (viii) SVDB and INCART, the external test sets, have not yet been used.
+
+\paragraph{What Milestone 3 should take from this approach.} The prototype separates the parts of ALQ that work
+from the parts that do not, which is what this milestone is for:
+\begin{enumerate}
+  \item \textbf{Keep the patient-centred representation with RR features.} It is the largest and most robust
+        gain, it costs nothing at labelling time, and it is independent of the acquisition rule, so it can
+        sit under any teammate's method.
+  \item \textbf{Drop the density term and make uncertainty the backbone.} Every variant with a density term
+        scored below the same method without it. BALD with cluster coverage had the highest mean score up to
+        200 labels, and entropy sampling from about 220 labels on.
+  \item \textbf{Test batch diversity with entropy.} Cluster coverage helped at small budgets and hurt beyond
+        about 450 labels (Table~\ref{tab:ablation}), and entropy was only run with top-$b$ selection. Entropy
+        with and without coverage is the natural next comparison.
+  \item \textbf{Fix model selection before comparing methods.} Use leave-patients-out cross-validation within
+        DS1 (for example six folds of three patients) instead of a single four-patient validation set, report per-patient results next to pooled ones, and add a patient-level bootstrap to the confidence intervals.
+  \item \textbf{Test generalization.} Re-run the best two or three configurations on SVDB and INCART with the
+        same pipeline (resampled to 360\,Hz), where the class mix and the patients differ.
+\end{enumerate}
+This approach is one of the team's candidates. It contributes a representation and an evaluation protocol that
+other approaches can reuse, and a measured answer to which acquisition rules are worth carrying forward.

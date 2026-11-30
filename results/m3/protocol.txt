@@ -1,0 +1,9 @@
+Milestone 3 protocol, fixed before any Milestone 3 result (written 2026-11-24 17:45 EST).
+Selection: every choice is made on cross-validated DS1 results (4 patient folds, 22 DS1 patients,
+2 seeds, pooled out-of-fold predictions); DS2 is scored once per configuration.
+Final method = the (acquisition rule, learner) pair with the highest mean cross-validated ALC.
+RR weight of the graph metric: chosen first by CV on random labels (w in {1, 2, 3}): w = 1.
+Primary metric: ALC of test macro-F1, 20-1,000 labels; paired 95% t-intervals over 5 seeds;
+plus a patient-level bootstrap (resample the 22 test patients) for the final comparisons.
+Success for the joint method: (J1) reliably higher test ALC than random+MLP; (J2) not reliably
+below the best single-member method; (J3) chosen by CV, not by test.

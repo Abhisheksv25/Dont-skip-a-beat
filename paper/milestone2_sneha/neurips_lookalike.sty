@@ -1,0 +1,66 @@
+% neurips_lookalike.sty
+% A stand-in that reproduces the page layout of the official NeurIPS style
+% (letter paper, 5.5in x 9in text block, Times, ruled title box, 0pt indent).
+% It exists only because the official file could not be downloaded when this was built.
+% main.tex uses the official neurips_2025.sty instead whenever that file is present.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{neurips_lookalike}[2026/10/28 NeurIPS-like layout for course reports]
+
+\RequirePackage[letterpaper,textheight=9in,textwidth=5.5in,top=1in,headheight=12pt,headsep=25pt,footskip=30pt]{geometry}
+\RequirePackage{mathptmx}
+\renewcommand{\sfdefault}{phv}
+\RequirePackage[numbers,compress,sort]{natbib}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\widowpenalty=10000
+\clubpenalty=10000
+\flushbottom
+\sloppy
+
+% Section headings, NeurIPS sizes
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {-2.0ex \@plus -0.5ex \@minus -0.2ex}{1.5ex \@plus 0.3ex \@minus 0.2ex}%
+  {\large\bf\raggedright}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {-1.8ex \@plus -0.5ex \@minus -0.2ex}{0.8ex \@plus 0.2ex}%
+  {\normalsize\bf\raggedright}}
+\renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{\z@}%
+  {-1.5ex \@plus -0.5ex \@minus -0.2ex}{0.5ex \@plus 0.2ex}%
+  {\normalsize\bf\raggedright}}
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}%
+  {1.5ex \@plus 0.5ex \@minus 0.2ex}{-1em}{\normalsize\bf}}
+
+% Footnote on the first page, in place of "Preprint. Under review."
+\newcommand{\@courseline}{STAT GU4243, Columbia University, Fall 2026. Course project report.}
+\newcommand{\courseline}[1]{\renewcommand{\@courseline}{#1}}
+
+% Title box: 4pt rule, title, 1pt rule, authors
+\renewcommand{\maketitle}{%
+  \par\begingroup
+    \renewcommand{\thefootnote}{\fnsymbol{footnote}}
+    \thispagestyle{empty}
+    \vbox{%
+      \hsize\textwidth \linewidth\hsize
+      \vskip 0.1in
+      \hrule height 4pt \vskip 0.25in
+      \centering {\LARGE\bf \@title\par}
+      \vskip 0.29in \hrule height 1pt \vskip 0.09in
+      \def\And{\end{tabular}\hfil\linebreak[0]\hfil\begin{tabular}[t]{c}\bf\rule{\z@}{24\p@}\ignorespaces}%
+      \def\AND{\end{tabular}\hfil\linebreak[4]\hfil\begin{tabular}[t]{c}\bf\rule{\z@}{24\p@}\ignorespaces}%
+      \begin{tabular}[t]{c}\bf\rule{\z@}{24\p@}\@author\end{tabular}%
+      \vskip 0.3in \@minus 0.1in
+    }
+    \let\thanks\relax
+  \endgroup
+  {\let\thefootnote\relax\footnotetext{\small\@courseline}}%
+}
+
+\renewenvironment{abstract}{%
+  \vskip 0.075in
+  \centerline{\large\bf Abstract}
+  \vspace{0.5ex}
+  \begin{quote}}{\par\end{quote}\vskip 1ex}
+
+\pagestyle{plain}
+\endinput

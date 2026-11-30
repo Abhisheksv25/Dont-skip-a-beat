@@ -1,0 +1,17 @@
+\begin{abstract}
+Wearable ECG monitors record millions of heartbeats, but an arrhythmia detector must be trained on beats that a
+cardiologist labelled one by one. In Milestone 2 our two members attacked the two halves of this problem
+separately. Active Latent Querying chose \emph{which} beats to label; Two-Graph Label Spreading learned from the
+beats \emph{nobody} labelled. Here we join them into one pipeline, ALQ-G, and choose every part of it by
+patient-grouped cross-validation inside the training patients, so the 22 test patients are scored only once. Six
+acquisition rules (including two new rules that let the graph learner choose its own labels) are crossed with three
+learners. Cross-validation selects Abhishek's acquisition (BALD with cluster coverage) feeding Sneha's learner
+(TGLS). It ranks second of 18 pairs on the test patients, within noise of the top one, and cross-validation and
+test rank the pairs similarly (Spearman $\rho=\cvSpearman{}$). On unseen patients it raises the area under the learning curve from \alcTRandMlp{}
+(random labels, supervised classifier) to \alcFinal{}. It beats each member's best Milestone 2 method, by \dFinAbh{}
+and \dFinSne{}, with intervals that exclude zero both over seeds and when resampling patients. It reaches 95\% of
+fully supervised macro-F1 with \LNineFiveFinal{} labels, 0.24\% of the pool, against the 40\% our proposal set out to
+beat. Following the papers our instructor suggested, we also stress-test the pipeline with ambulatory noise, where
+only electrode motion hurts (\nzFinalClean{} $\to$ \nzFinalEmZero{} at 0\,dB). And we explain every graph prediction
+exactly by the cardiologist-labelled beats that produced it.
+\end{abstract}

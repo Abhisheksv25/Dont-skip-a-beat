@@ -1,0 +1,18 @@
+\begin{table}[t]
+  \caption{\textbf{Ablations of ALQ}: one component changed at a time (5 seeds). $\Delta$: paired difference
+  from full ALQ. S+F: rare beats among the first 500 labels; patients: pool patients labelled by then (of 18).}
+  \label{tab:ablation}
+  \centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}llcccc c@{}}
+    \toprule
+    Variant & ALC & $\Delta$ALC vs ALQ & F1 at 100 & F1 at 1000 & S+F at 500 & patients \\
+    \midrule
+    ALQ (full method) & 0.449 {\scriptsize[0.433, 0.464]} & -- & 0.456 & 0.508 & 25 & 18.0 \\
+    density only ($\lambda\equiv1$) & 0.439 {\scriptsize[0.415, 0.462]} & -0.010 {\scriptsize[-0.031, +0.010]} & 0.458 & 0.463 & 9 & 18.0 \\
+    no density term ($\lambda\equiv0$) & 0.493 {\scriptsize[0.472, 0.514]} & +0.044 {\scriptsize[+0.009, +0.079]} & 0.507 & 0.554 & 36 & 18.0 \\
+    no annealing ($\lambda\equiv0.5$) & 0.453 {\scriptsize[0.445, 0.460]} & +0.004 {\scriptsize[-0.015, +0.023]} & 0.480 & 0.475 & 12 & 18.0 \\
+    no cluster coverage (top-$b$) & 0.428 {\scriptsize[0.400, 0.457]} & -0.020 {\scriptsize[-0.051, +0.010]} & 0.400 & 0.587 & 39 & 17.8 \\
+    no patient cap & 0.448 {\scriptsize[0.432, 0.465]} & -0.001 {\scriptsize[-0.002, +0.001]} & 0.456 & 0.501 & 25 & 18.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

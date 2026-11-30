@@ -1,3 +1,19 @@
+"""
+make_m1_figures.py -- every number and figure in the Milestone 1 Data Description.
+
+Usage:
+    python scripts/make_m1_figures.py --data data/mitdb      # folder with 100.hea, 100.dat, 100.atr, ...
+    python scripts/make_m1_figures.py --download             # fetch the files from PhysioNet first
+
+Writes:
+    figures/fig1_strip_and_morphology.{pdf,png}
+    figures/fig2_imbalance_budget_rr.{pdf,png}
+    figures/fig3_per_record_heatmap.{pdf,png}
+    figures/fig4_structure_and_leakage.{pdf,png}
+    results/m1_stats.json                  all numbers quoted in the paper
+    results/class_counts_per_record.csv
+"""
+
 import argparse
 import json
 import os
@@ -23,6 +39,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 import ecg_data as E  # noqa: E402
 
+# ---------------------------------------------------------------------------------------
+# Style: one colour per AAMI class, used in every figure. N is a neutral gray so the rare
+# classes stand out; S/V/F are the first three slots of a colour-blind-safe palette
+# (validated all-pairs), and scatter plots also vary the marker shape.
+# ---------------------------------------------------------------------------------------
 COL = {"N": "#a8a6a0", "S": "#2a78d6", "V": "#eb6834", "F": "#1baf7a", "Q": "#52514e"}
 MARK = {"N": "o", "S": "s", "V": "^", "F": "D"}
 INK, INK2, MUTED, GRID = "#0b0b0b", "#52514e", "#898781", "#e6e5e1"
@@ -39,7 +60,7 @@ plt.rcParams.update({
     "grid.linewidth": 0.6, "axes.titleweight": "bold", "axes.titlelocation": "left",
     "savefig.dpi": 300, "pdf.fonttype": 42, "figure.facecolor": "white",
 })
-TEXTWIDTH = 5.5  
+TEXTWIDTH = 5.5  # inches, NeurIPS text width
 
 
 def _num(v, _=None):
@@ -65,6 +86,9 @@ def save(fig, name, figdir):
     plt.close(fig)
 
 
+# ---------------------------------------------------------------------------------------
+# Checks against the database documentation (beat totals from mitdbdir/records.htm)
+# ---------------------------------------------------------------------------------------
 DOC_BEAT_TOTALS = {100: 2273, 101: 1865, 102: 2187, 103: 2084, 104: 2229, 105: 2572,
                    106: 2027, 107: 2137, 108: 1774, 109: 2532, 111: 2124, 112: 2539,
                    113: 1795, 114: 1879, 115: 1953, 116: 2412, 117: 1535, 118: 2288,
@@ -97,6 +121,8 @@ def main():
     mism = {}
     for r, ref in DOC_BEAT_TOTALS.items():
         _, sym, _ = E.read_annotations(os.path.join(folder, str(r)))
+        # the documentation also counts 'x' (non-conducted P wave), which has no QRS and is
+        # therefore not used for RR intervals
         n = int(sum((s in E.BEAT_SYMBOLS) or (s == "x") for s in sym))
         if n != ref:
             mism[r] = (n, ref)

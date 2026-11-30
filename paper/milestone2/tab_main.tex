@@ -1,0 +1,27 @@
+\begin{table}[t]
+  \caption{\textbf{Label efficiency on the 22 test patients} (5 seeds; brackets: 95\% intervals).
+  ALC: normalised area under macro-F1 vs.\ $\log$ labels, 20--1,000 (Eq.~\ref{eq:alc}). $\Delta$: paired
+  difference from random. Se: sensitivity. S\,/\,F: rare beats among the first 500 labels.
+  $L_{0.9}$: first budget at which the mean curve reaches 90\% of full supervision ($0.9\times0.570=0.513$).}
+  \label{tab:main}
+  \centering\scriptsize\setlength{\tabcolsep}{3.2pt}
+  \begin{tabular}{@{}lllccccccr@{}}
+    \toprule
+    & & & \multicolumn{3}{c}{macro-F1 at} & \multicolumn{2}{c}{Se at 500} & S\,/\,F & \\
+    \cmidrule(lr){4-6}\cmidrule(lr){7-8}
+    Strategy & ALC & $\Delta$ALC vs random & 100 & 500 & 1000 & S & F & at 500 & $L_{0.9}$ \\
+    \midrule
+    Random & 0.429 {\scriptsize[0.406, 0.451]} & -- & 0.397 & 0.472 & 0.503 & 0.07 & 0.01 & 9\,/\,3 & $>$1000 \\
+    Entropy & 0.487 {\scriptsize[0.468, 0.506]} & +0.058 {\scriptsize[+0.041, +0.075]} & 0.464 & 0.586 & 0.603 & 0.09 & 0.33 & 79\,/\,32 & 160 \\
+    BALD & 0.471 {\scriptsize[0.449, 0.492]} & +0.042 {\scriptsize[+0.034, +0.050]} & 0.436 & 0.544 & 0.577 & 0.17 & 0.23 & 69\,/\,33 & 300 \\
+    Core-set & 0.449 {\scriptsize[0.439, 0.459]} & +0.020 {\scriptsize[-0.002, +0.043]} & 0.419 & 0.545 & 0.559 & 0.38 & 0.04 & 46\,/\,11 & 420 \\
+    TypiClust & 0.445 {\scriptsize[0.433, 0.458]} & +0.016 {\scriptsize[-0.001, +0.034]} & 0.463 & 0.460 & 0.461 & 0.11 & 0.00 & 7\,/\,2 & $>$1000 \\
+    \textbf{ALQ (ours)} & 0.449 {\scriptsize[0.433, 0.464]} & +0.020 {\scriptsize[+0.010, +0.030]} & 0.456 & 0.491 & 0.508 & 0.09 & 0.05 & 17\,/\,8 & 800 \\
+    \midrule \multicolumn{10}{@{}l}{\emph{Pre-planned ablation of ALQ (Table~\ref{tab:ablation})}} \\
+    ALQ without density ($\lambda\equiv0$) & \textbf{0.493} {\scriptsize[0.472, 0.514]} & +0.064 {\scriptsize[+0.023, +0.105]} & 0.507 & 0.551 & 0.554 & 0.17 & 0.10 & 26\,/\,11 & 140 \\
+    \midrule \multicolumn{10}{@{}l}{\emph{Exploratory revisions (designed after the prototype, selected on validation; Section~\ref{sec:res-alqn})}} \\
+    ALQ-N & 0.472 {\scriptsize[0.454, 0.489]} & +0.043 {\scriptsize[+0.026, +0.060]} & 0.443 & 0.578 & 0.591 & 0.23 & 0.16 & 53\,/\,17 & 280 \\
+    ALQ-D & 0.474 {\scriptsize[0.462, 0.487]} & +0.046 {\scriptsize[+0.030, +0.061]} & 0.448 & 0.570 & 0.580 & 0.25 & 0.17 & 47\,/\,16 & 240 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

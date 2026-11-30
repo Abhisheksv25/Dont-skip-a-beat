@@ -1,0 +1,20 @@
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{learning-curve area (ALC)} & \multicolumn{3}{c}{macro-F1 with $B$ labels} & \multicolumn{2}{c}{labels to target} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-9}
+Learner (same random labels) & test [95\% CI] & $\Delta$ vs MLP [95\% CI] & val & 20 & 100 & 1,000 & $L_{0.9}$ & $L_{0.95}$ \\
+\midrule
+MLP, supervised only (team baseline) & 0.429 [0.406, 0.451] & -- & 0.426 & 0.332 & 0.397 & 0.503 & ${>}$1k & ${>}$1k \\
+\addlinespace[2pt]
+Harmonic functions, no class balancing & 0.351 [0.326, 0.376] & $-$0.078 [$-$0.111, $-$0.046] & 0.388 & 0.270 & 0.313 & 0.476 & ${>}$1k & ${>}$1k \\
+Harmonic functions + class mass normalisation & 0.479 [0.455, 0.503] & +0.050 [+0.033, +0.067] & 0.565 & 0.394 & 0.454 & 0.543 & 300 & 950 \\
+\quad + within-patient spreading & 0.488 [0.467, 0.509] & +0.059 [+0.041, +0.077] & 0.571 & 0.401 & 0.466 & 0.550 & 240 & 700 \\
+\addlinespace[2pt]
+Pool spreading (TGLS stages 1--2) & 0.480 [0.459, 0.501] & +0.051 [+0.040, +0.063] & 0.564 & 0.394 & 0.464 & 0.540 & 240 & ${>}$1k \\
+\textbf{TGLS} (stages 1--3) & \textbf{0.489} [0.473, 0.505] & +0.060 [+0.048, +0.073] & 0.566 & 0.402 & 0.479 & 0.548 & 160 & 550 \\
+\addlinespace[2pt]
+MLP + within-patient spreading & 0.433 [0.410, 0.457] & +0.005 [$-$0.001, +0.010] & 0.411 & 0.336 & 0.404 & 0.509 & ${>}$1k & ${>}$1k \\
+Hybrid (MLP and pool spreading averaged) & 0.468 [0.436, 0.499] & +0.039 [+0.023, +0.055] & 0.498 & 0.392 & 0.449 & 0.541 & 360 & ${>}$1k \\
+\quad + within-patient spreading & 0.478 [0.446, 0.509] & +0.049 [+0.031, +0.066] & 0.486 & 0.401 & 0.457 & 0.564 & 260 & 800 \\
+\bottomrule
+\end{tabular}

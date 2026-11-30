@@ -1,0 +1,172 @@
+% Results section of the Milestone 2 report (all numbers are macros from numbers.tex)
+
+\subsection{Representation: patient centring is the largest single gain (H1)}
+\label{sec:res-repr}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_representation}
+  \caption{\textbf{What the representation encodes.} (a) Test beats of each class (black) with their VAE
+  (blue) and 16-component PCA (dashed) reconstructions; examples have the median VAE error of their class.
+  (b, c) t-SNE maps of the classifier features for \tsneNM{} pool beats (all S and F beats, subsampled N and V),
+  before and after patient centring. Raw codes break into one island per patient; centring merges every
+  patient's normal beats into one cloud and leaves the ectopic beats outside it.}
+  \label{fig:repr}
+\end{figure}
+
+\input{tab_repr}
+
+With every pool label available, the classifier on patient-centred VAE codes reaches a test macro-F1 of
+\fullVaeC{}, against \fullVae{} on the raw codes (Table~\ref{tab:repr}), the largest effect in this report.
+Centring removes \emph{who} the patient is and keeps \emph{what} the beat is (Figure~\ref{fig:repr}b,c).
+The share of a beat's ten nearest neighbours that come from the same patient falls from \purPatRaw{} to
+\purPatCen{} (\purPatChance{} if neighbours were random), while the same-class share stays at \purClsCen{}.
+A linear probe that names the patient from one normal beat drops from \pidRaw{} to \pidCen{} accuracy (always
+guessing the most common patient: \pidChance{}). The RR features matter too: without them, macro-F1 falls to
+\fullNoRR{}, confirming Milestone 1's finding that S beats differ in timing. Giving the VAE a 1.42-s window that
+contains the previous beat does \emph{not} help (\fullLongC{}): the explicit RR ratios carry that information
+more directly than a reconstruction objective learns it.
+
+Two results go against the VAE, and we report them as such. First, PCA codes with the same centring do as
+well (\fullPcaC{}). Second, the VAE reconstructs the four validation patients better than PCA (mean squared error
+\mseVaeVal{} vs.\ \msePcaVal{}) but the 22 test patients slightly worse (\mseVaeTest{} vs.\ \msePcaTest{}).
+With only 18 training patients, the nonlinear model fits patient-specific shape that does not transfer. The
+VAE has not collapsed: all \activeUnits{} latent dimensions are active (variance of the posterior mean above
+0.01; \citealp{burda2016iwae}). Finally, the four validation patients preferred the \emph{raw} codes (\fullValVae{} vs.\ \fullValVaeC{}), the opposite of the test result. Centring was chosen in advance from Milestone 1's analysis, not from these
+numbers, but the disagreement shows that four patients are too few for model selection.
+
+\subsection{Label efficiency: which strategy wins, and when (H2, H3)}
+\label{sec:res-al}
+
+\input{tab_main}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_label_efficiency}
+  \caption{\textbf{Label efficiency on the 22 test patients} (mean of 5 seeds; bands: 95\% intervals for ALQ
+  and random). (a) Macro-F1; grey lines mark full supervision with all \nPool{} pool labels and 90\% of it.
+  (b) Rare beats (S + F) among the labels bought, log scale. (c) Sensitivity for S beats. ``ALQ, no density''
+  is the pre-planned ablation with $\lambda\equiv0$ (Section~\ref{sec:res-abl}).}
+  \label{fig:curves}
+\end{figure}
+
+Table~\ref{tab:main} and Figure~\ref{fig:curves} give the comparison. Five results stand out.
+
+\paragraph{1. ALQ beats random sampling, reliably but modestly.} ALQ raises the area under the learning curve
+from \alcRand{} to \alcAlq{}, a paired gain of \dalcAlq{} (95\% interval [\dalcLoAlq{}, \dalcHiAlq{}]), and first reaches 90\% of fully supervised macro-F1 (\thrNine{}) at \LnineAlq{} labels, although its curve dips below that level again at 850 and 1,000. Random sampling first reaches it at about \randLnineLarge{} labels, and only just (\randLargeTwoK{}, well within noise).
+
+\paragraph{2. Uncertainty sampling does better, and entropy is best at larger budgets.} Plain predictive
+entropy (\alcEnt{}, gain \dalcEnt{} [\dalcLoEnt{}, \dalcHiEnt{}]) and BALD (\alcBald{}) both beat ALQ. The
+argument for BALD over entropy (Section~\ref{sec:clf}) did not hold: most uncertain beats here sit on real class
+boundaries, where a label \emph{is} informative. Entropy reaches 95\% of the fully supervised score with
+\LninefiveEnt{} labels, 0.5\% of the pool, and from about \matchFullEnt{} labels on its mean curve stays at or above the classifier trained on all \nPool{} labels (\fullVaeC{}\,$\pm$\,\fullCIhalf{}). A small, actively chosen set can
+beat the full pool because the full pool is 90\% near-identical normal beats; even with class weights, the
+model's capacity goes to the bulk, while the chosen set concentrates on class boundaries.
+
+\paragraph{3. ALQ without its density term is strongest up to 200 labels.} The pre-planned ablation that
+sets $\lambda\equiv0$, so that BALD alone drives selection while cluster coverage and the patient cap stay,
+has the highest mean macro-F1 at every budget from 40 to 200 labels (\fOneAlqZHundred{} at 100 labels, against \fOneEntHundred{} for
+entropy, \fOneAlqHundred{} for ALQ and \fOneRandHundred{} for random), and has the highest area of all
+configurations (\alcAlqZ{}). Its paired difference from entropy, \dalcAlqZvsEnt{} [\dalcLoAlqZvsEnt{},
+\dalcHiAlqZvsEnt{}], is not distinguishable from zero. The two split the range by mean: coverage-based BALD leads below about 200 labels and entropy above, although at a single budget most pairwise differences are within seed noise (the lead over entropy is reliable only at 40 and 100 labels).
+
+\paragraph{4. Density sampling inherits the class imbalance (H2 refuted here).} TypiClust and ALQ were
+designed for the cold start, yet with 40--60 labels both trail BALD with coverage, and TypiClust stays flat
+after 100 labels (\fOneTypiThousand{} at 1,000). In the centred feature space the dense region is the normal
+cloud (Figure~\ref{fig:repr}c), so ``typical'' means ``normal'', and density sampling spends labels on the class the
+model already knows. The cold-start results behind TypiClust come from class-balanced image benchmarks, where
+typical examples are spread across classes; with 90\% normal beats that premise fails.
+
+\paragraph{5. Rare classes (H3).} Coverage helps exactly once: ALQ, TypiClust and core-set find a first F beat
+in the first acquisition round (40 labels) in every seed, while random sampling needs a median of
+\firstFRand{} labels. After that, uncertainty sampling finds far more rare beats. Among the first 500 labels,
+entropy picks \nSEntFiveHundred{} S and \nFEntFiveHundred{} F beats and BALD \nSBaldFiveHundred{} and
+\nFBaldFiveHundred{}, against \nSAlqFiveHundred{} and \nFAlqFiveHundred{} for ALQ and \nSRandFiveHundred{} and
+\nFRandFiveHundred{} for random sampling. S sensitivity stays low for every strategy and even for full
+supervision (\fullSeS{}); Section~\ref{sec:res-where} shows that one test patient is responsible.
+
+\subsection{Why ALQ falls behind: ablations}
+\label{sec:res-abl}
+
+\input{tab_ablation}
+
+Table~\ref{tab:ablation} removes one component at a time. The verdict is clear.
+\begin{itemize}
+  \item \textbf{The density term is the defect.} Density alone ($\lambda\equiv1$, \ablAlcLamOne{}) is the weakest of
+        the weightings; a fixed half weight ($\lambda\equiv0.5$, \ablAlcLamHalf{}) is no better than ALQ; and removing
+        density entirely ($\lambda\equiv0$) gives \ablAlcLamZero{}, a paired gain of \ablDLamZero{}
+        [\ablDloLamZero{}, \ablDhiLamZero{}] over full ALQ. Annealing was too slow, but the larger problem is
+        that the density term is harmful at \emph{every} budget on this data (result 4 above).
+  \item \textbf{Cluster coverage helps at small budgets only.} Without clusters, the first 100 labels are no better than random (\ablFHundredNoClust{} macro-F1 at 100), but this variant catches up and overtakes ALQ from about 450 labels (\ablFThousandNoClust{} at 1,000), so over the whole range the difference (\ablDNoClust{} [\ablDloNoClust{}, \ablDhiNoClust{}]) is not reliable. The
+        same mechanism is the likely reason coverage-based BALD ($\lambda\equiv0$, \alcAlqZ{}) scores above
+        top-$b$ BALD (\alcBald{}; paired difference \dalcAlqZvsBald{} [\dalcLoAlqZvsBald{},
+        \dalcHiAlqZvsBald{}], so not yet reliable): neighbouring beats of one patient share a high score, and
+        top-$b$ selection labels them together.
+  \item \textbf{The patient cap is inert.} Removing it changes the area by \ablDNoCap{}: cluster coverage
+        already spreads every batch across patients, so the cap rarely binds (it changed the selection in two
+        of five seeds, and only after about 300 labels).
+\end{itemize}
+
+\subsection{Where the labels go}
+\label{sec:res-where}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_where_labels_go}
+  \caption{\textbf{Where the first 500 labels go} (seed 0). (a, b) The pool on a t-SNE map of the classifier
+  features (grey) with the beats chosen by random sampling and by ALQ, coloured by their true class. (c) Share of
+  each class among the first 500 labels, mean of 5 seeds, all strategies; the number is the share of non-normal
+  beats (\poolNormal{} of the pool is normal).}
+  \label{fig:where}
+\end{figure}
+
+Figure~\ref{fig:where} shows the mechanism behind these numbers. Random sampling labels what the pool
+contains: \nonNRand{} of its first 500 labels are non-normal, close to the pool's \poolNonNormal{}. ALQ spreads its labels
+over the whole map but keeps returning to the dense normal cloud, so only \nonNAlq{} are non-normal.
+Uncertainty sampling concentrates on the boundary between the normal cloud and the ectopic islands, where
+\nonNEnt{} (entropy) and \nonNBald{} (BALD) of the labels are non-normal.
+
+Rebuilding each run's labelled set at 1,000 labels and scoring every test patient separately shows that S
+sensitivity is largely a statement about one patient. Record 232 holds 75\% of the test S beats. There, S
+sensitivity is \seSTwoThreeTwoCore{} for core-set, \seSTwoThreeTwoBald{} for BALD, \seSTwoThreeTwoEnt{} for
+entropy, \seSTwoThreeTwoAlq{} for ALQ and \seSTwoThreeTwoRand{} for random sampling. On the other 21 test patients, S sensitivity is \seSNotTwoThreeTwoCore{} for core-set, \seSNotTwoThreeTwoEnt{} for entropy, \seSNotTwoThreeTwoBald{} for BALD, \seSNotTwoThreeTwoAlq{} for ALQ and \seSNotTwoThreeTwoRand{} for random, so whether a strategy recognizes record 232's S beats largely decides its pooled S result. The same holds for F
+beats, 93\% of which belong to record 213 (entropy \seFTwoOneThreeEnt{}, random \seFTwoOneThreeRand{}).
+Pooled S and F results on this test set should therefore always be read next to per-patient results.
+
+\subsection{Two exploratory revisions, and what validation got wrong}
+\label{sec:res-alqn}
+
+Before the ablations were complete, the first test results (core-set's strength above 300 labels) suggested that ALQ's warm phase under-samples abnormal beats. I designed two revisions that replace the density term after the cold start with
+\emph{novelty}, the distance to the nearest labelled beat (the quantity core-set maximises), and replace
+$k$-means with greedy selection: ALQ-N uses $a_t=\lambda_tR_\tau+(1-\lambda_t)\tfrac12(R_{\BALD}+R_\delta)$, and
+ALQ-D drops BALD. They were selected on the validation patients, where they have the highest areas of all
+configurations (\alcValAlqN{} and \alcValAlqD{}, against \alcValEnt{} for entropy and \alcValAlqZ{} for ALQ
+with $\lambda\equiv0$). On the test patients they reach \alcAlqN{} and \alcAlqD{}: clearly better than ALQ, but below the pre-planned $\lambda\equiv0$ ablation and reliably below entropy (ALQ-N minus entropy: \dalcAlqNvsEnt{} [\dalcLoAlqNvsEnt{}, \dalcHiAlqNvsEnt{}]). This is the second time the four validation
+patients ranked methods differently from the 22 test patients, after the representation result in
+Section~\ref{sec:res-repr}. The variants are reported as exploratory and are not used in any claim above.
+
+\subsection{Verdict on the hypotheses and success criteria}
+\label{sec:verdict}
+
+\begin{table}[h]
+  \caption{\textbf{Verdict.} Hypotheses from Section~\ref{sec:intro} and success criteria from
+  Section~\ref{sec:metrics}, for ALQ as designed and for the best configuration found.}
+  \label{tab:verdict}
+  \centering\scriptsize
+  \begin{tabular}{@{}p{3.6cm}p{1.6cm}p{7.2cm}@{}}
+    \toprule
+    & \textbf{Verdict} & \textbf{Evidence} \\
+    \midrule
+    H1 patient-centred codes generalize & supported & full-supervision macro-F1 \fullVae{} $\to$ \fullVaeC{}; patient identification \pidRaw{} $\to$ \pidCen{} \\
+    H2 density first, uncertainty later & refuted & every variant with a density term scores below ALQ without it; BALD with coverage leads from 40 labels \\
+    H3 coverage finds rare classes & partly & first F beat at 40 labels in every seed; by 500 labels, uncertainty sampling has labelled 4$\times$ more S and F beats than ALQ \\
+    \midrule
+    S1 95\% of full with $\le$40\% labels & met (not ALQ) & entropy \LninefiveEnt{}, ALQ with $\lambda\equiv0$ \LninefiveAlqZ{}, BALD \LninefiveBald{}, core-set \LninefiveCore{} labels; random about \randLninefiveLarge{} (within noise); ALQ not within 1,000 \\
+    S2 ALQ beats random, best ALC & half & gain \dalcAlq{} [\dalcLoAlq{}, \dalcHiAlq{}]; not the best (\alcAlq{} vs.\ \alcAlqZ{} and \alcEnt{}) \\
+    S3 S and F sensitivity above random at 500 & not shown & paired differences S \dSeSAlqRand{} [\dSeSAlqRandLo{}, \dSeSAlqRandHi{}], F \dSeFAlqRand{} [\dSeFAlqRandLo{}, \dSeFAlqRandHi{}] \\
+    S4 $L_{0.9}$ at most half of random's & not shown & ALQ \LnineAlq{} (first crossing) vs.\ random about \randLnineLarge{}; met by ALQ with $\lambda\equiv0$ (\LnineAlqZ{}) and entropy (\LnineEnt{}) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:verdict} collects the answers. The most useful outcome for the team is a list of what to keep: patient-centred features with RR ratios, BALD with cluster coverage for small budgets, and entropy for larger ones. What to drop is just as clear: the density term, the long window, and the patient cap. One caution applies to all of this. The recommendation was itself read off the test patients across 13 configurations, so it is a hypothesis for Milestone 3 to confirm with patient-level cross-validation and on SVDB and INCART, not a settled result.

@@ -1,0 +1,17 @@
+data/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+paper/**/*.aux
+paper/**/*.log
+paper/**/*.out
+paper/**/*.bbl
+paper/**/*.blg
+paper/**/*.fls
+paper/**/*.fdb_latexmk
+results/m2/*.log
+results/m2s/*.log
+results/m3/noise_codes.npz
+results/m3/*.log
+results/m3/*.tmp
+.DS_Store
